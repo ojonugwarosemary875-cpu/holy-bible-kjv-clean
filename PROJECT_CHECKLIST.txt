@@ -1,0 +1,32 @@
+HOLY BIBLE KJV - CLEAN PROJECT PACKAGE
+
+Project ID: com.holybible.kjv
+App name: Holy Bible KJV
+Web build folder: dist
+
+Included updates in this package:
+- First-launch welcome screen with Jesus-and-child image.
+- Guest Bible reading option.
+- Email/password account creation and login UI using Firebase Authentication.
+- Google sign-in now returns the authenticated user and updates app state.
+- Existing KJV compressed Bible bundle and prayer/welcome images retained.
+- Kids Zone removed from this adult Bible app.
+- Existing prayer reminders, reading tools, and AI Bible Companion retained.
+
+Firebase Console setup required before authentication works:
+1. Authentication > Sign-in method: enable Email/Password.
+2. Authentication > Sign-in method: enable Google.
+3. Add the Android SHA-1 fingerprint for the APK signing key to the Firebase Android app settings and download the updated google-services.json if needed.
+
+Firebase AI setup required for AI Companion:
+- Enable Firebase AI Logic for the project and configure Gemini Developer API in Firebase Console.
+- The AI Companion requires internet access.
+
+Build:
+- GitHub Actions workflow is in .github/workflows/android.yml.
+- It builds the Android debug APK and uploads it as the Holy-Bible-KJV-APK artifact.
+
+Verification note:
+- The bundled KJV gzip archive was opened and its data checked: 66 books, 1,189 chapters, 31,102 verses.
+- TypeScript/JSX syntax transpilation passed for the modified App.tsx and firebaseServices.ts.
+- A full npm/Vite/Android build was not run in this environment because npm dependency installation could not complete.
