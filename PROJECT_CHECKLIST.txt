@@ -1,32 +1,44 @@
-HOLY BIBLE KJV - CLEAN PROJECT PACKAGE
+HOLY BIBLE KJV — CLEAN ANDROID PROJECT PACKAGE
 
-Project ID: com.holybible.kjv
 App name: Holy Bible KJV
+Android application ID: com.holybible.kjv
+Capacitor: 8
 Web build folder: dist
+Firebase project: holy-bible-kjv-1fcba
 
-Included updates in this package:
-- First-launch welcome screen with Jesus-and-child image.
+Included:
+- Approved first-launch welcome screen with Jesus-and-child image.
 - Guest Bible reading option.
-- Email/password account creation and login UI using Firebase Authentication.
-- Google sign-in now returns the authenticated user and updates app state.
-- Existing KJV compressed Bible bundle and prayer/welcome images retained.
+- Email/password account creation and login using Firebase Authentication.
+- Google sign-in flow that returns the authenticated user and updates app state.
+- Offline KJV Bible bundle.
+- Prayer and welcome image assets.
+- Prayer reminders, reading tools, and AI Bible Companion source.
+- Android GitHub Actions workflow with a preflight check for all essential source files.
+- Android debug keystore and Firebase google-services.json.
 - Kids Zone removed from this adult Bible app.
-- Existing prayer reminders, reading tools, and AI Bible Companion retained.
 
-Firebase Console setup required before authentication works:
-1. Authentication > Sign-in method: enable Email/Password.
-2. Authentication > Sign-in method: enable Google.
-3. Add the Android SHA-1 fingerprint for the APK signing key to the Firebase Android app settings and download the updated google-services.json if needed.
+Source layout checked in this package:
+- src/main.tsx
+- src/App.tsx
+- src/index.css
+- src/firebaseServices.ts
+- src/i18n.tsx
+- public/kjv-bible.json.gz
 
-Firebase AI setup required for AI Companion:
-- Enable Firebase AI Logic for the project and configure Gemini Developer API in Firebase Console.
-- The AI Companion requires internet access.
+Verification performed for this package:
+- ZIP archive integrity test passed.
+- Required source files and image assets checked for presence.
+- TypeScript/JSX syntax transpilation passed for App.tsx, main.tsx, firebaseServices.ts, i18n.tsx, capacitor.config.ts and vite.config.ts.
+- KJV gzip bundle opened and parsed; contains 66 books, 1,189 chapters and 31,102 verses.
+- Removed the unsupported maxParallelFileOps option from vite.config.ts, which was producing a Vite warning in the previous GitHub Actions log.
+- Full dependency installation and full Vite/Android build could not be completed in this environment because npm installation timed out. GitHub Actions must still verify the complete build.
 
-Build:
-- GitHub Actions workflow is in .github/workflows/android.yml.
-- It builds the Android debug APK and uploads it as the Holy-Bible-KJV-APK artifact.
+Firebase Console setup required:
+1. Enable Email/Password sign-in.
+2. Enable Google sign-in.
+3. Confirm the Android SHA-1 certificate fingerprint is registered for the Firebase Android app. Update google-services.json if the registered signing certificate changes.
+4. Enable Firebase AI Logic and configure Gemini Developer API for the AI Companion. The AI Companion requires internet access.
 
-Verification note:
-- The bundled KJV gzip archive was opened and its data checked: 66 books, 1,189 chapters, 31,102 verses.
-- TypeScript/JSX syntax transpilation passed for the modified App.tsx and firebaseServices.ts.
-- A full npm/Vite/Android build was not run in this environment because npm dependency installation could not complete.
+Upload note:
+Upload the CONTENTS of the ZIP to the repository root, including the complete src folder. Do not upload the ZIP as a single file or nest the project inside another folder.

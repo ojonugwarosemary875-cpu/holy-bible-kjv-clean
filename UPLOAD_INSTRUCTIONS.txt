@@ -1,0 +1,30 @@
+HOLY BIBLE KJV — COMPLETE GITHUB UPLOAD
+
+IMPORTANT: Upload the CONTENTS of this ZIP into the ROOT of your new GitHub repository.
+Do not upload this ZIP file itself.
+Do not put all the files inside an extra parent folder.
+
+The repository root must contain these items:
+  .github/workflows/android.yml
+  src/main.tsx
+  src/App.tsx
+  src/index.css
+  src/firebaseServices.ts
+  src/i18n.tsx
+  public/kjv-bible.json.gz
+  package.json
+  index.html
+  capacitor.config.ts
+  google-services.json
+  android-signing/debug.keystore
+
+The src folder is essential. GitHub Actions will stop immediately with a clear error if any required source file is missing.
+
+After the upload, open the repository Code tab and confirm that the src folder is visible at the same level as package.json. Then open Actions and run the workflow named "Build Holy Bible KJV Android APK".
+
+This package contains the Android build workflow, not a prebuilt APK. The APK is produced by GitHub Actions if the build succeeds.
+
+Firebase services still require configuration in Firebase Console:
+- Enable Email/Password and Google under Authentication sign-in providers.
+- Add the Android SHA-1 for the signing certificate used by the build.
+- Enable Firebase AI Logic for the AI Bible Companion.
