@@ -871,7 +871,7 @@ function App() {
     <div className="splash-screen" role="status" aria-live="polite">
       <div className="splash-glow" />
       <div className="splash-content">
-        <div className="splash-emblem"><img src="./holy-bible-kjv-icon.png" alt="Holy Bible KJV" /></div>
+        <div className="splash-emblem"><img src="/holy-bible-kjv-icon.png" alt="Holy Bible KJV" /></div>
         <span className="eyebrow light">THE HOLY SCRIPTURES</span>
         <h1>Holy Bible<br /><em>King James Version</em></h1>
         <p>Restoring your place in Scripture…</p>
