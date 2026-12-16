@@ -1,4 +1,3 @@
-
 name: Build Holy Bible KJV Android APK
 
 on:
@@ -38,6 +37,15 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Generate Holy Bible KJV app icon
+        run: |
+          mkdir -p assets
+          cp public/holy-bible-kjv-icon.png assets/icon.png
+          npx --yes @capacitor/assets generate --android
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
         run: |
