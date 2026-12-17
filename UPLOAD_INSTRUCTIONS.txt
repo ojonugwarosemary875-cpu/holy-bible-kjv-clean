@@ -1,30 +1,33 @@
-HOLY BIBLE KJV — COMPLETE GITHUB UPLOAD
+HOLY BIBLE KJV — COMPLETE REPAIR FILES
 
-IMPORTANT: Upload the CONTENTS of this ZIP into the ROOT of your new GitHub repository.
-Do not upload this ZIP file itself.
-Do not put all the files inside an extra parent folder.
+Upload every replacement file in this pack before committing or starting the APK build.
 
-The repository root must contain these items:
-  .github/workflows/android.yml
-  src/main.tsx
-  src/App.tsx
-  src/index.css
-  src/firebaseServices.ts
-  src/i18n.tsx
-  public/kjv-bible.json.gz
-  package.json
-  index.html
-  capacitor.config.ts
-  google-services.json
-  android-signing/debug.keystore
+1. src/App.tsx
+2. src/firebaseServices.ts
+3. src/main.tsx
+4. src/vite-env.d.ts (new Vite TypeScript environment declarations)
+5. package.json
+6. .github/workflows/android.yml
+7. FIREBASE_SETUP.md (new file in the repository root)
+8. android-signing/debug.keystore (new file if that folder/key is not already in the repository; this is the matching testing key)
 
-The src folder is essential. GitHub Actions will stop immediately with a clear error if any required source file is missing.
+Before committing, confirm these existing repository files are still present; they are required but are NOT replacements in this pack:
+- index.html
+- capacitor.config.ts
+- tsconfig.json
+- vite.config.ts
+- src/index.css
+- src/i18n.tsx
+- public/kjv-bible.json.gz
+- public/holy-bible-kjv-icon.png
+- google-services.json
+- firestore.rules
 
-After the upload, open the repository Code tab and confirm that the src folder is visible at the same level as package.json. Then open Actions and run the workflow named "Build Holy Bible KJV Android APK".
+The GitHub workflow checks the required app files and will stop with a clear error if one is missing. Do not delete or move these existing files.
 
-This package contains the Android build workflow, not a prebuilt APK. The APK is produced by GitHub Actions if the build succeeds.
+The archive keeps the folder paths. Extract it first, then replace each matching file in GitHub. Do not upload the whole ZIP as a source file. Keep all other existing project files unchanged.
 
-Firebase services still require configuration in Firebase Console:
-- Enable Email/Password and Google under Authentication sign-in providers.
-- Add the Android SHA-1 for the signing certificate used by the build.
-- Enable Firebase AI Logic for the AI Bible Companion.
+Use this single commit message:
+Repair Android sign-in, AI App Check, prayer notifications and offline Bible
+
+After all files are committed, wait for the GitHub Actions build to finish. Do not install an APK until the build is green. Then use FULL_APP_TEST_CHECKLIST.txt for one complete phone test.

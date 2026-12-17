@@ -18,7 +18,8 @@
     "firebase": "^13.0.0",
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor-firebase/authentication": "^8.6.0",
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "@capacitor-firebase/app-check": "^8.7.0"
   },
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.0.0"

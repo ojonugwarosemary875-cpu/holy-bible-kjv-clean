@@ -1,0 +1,78 @@
+HOLY BIBLE KJV — ONE COMPLETE PHONE TEST
+
+Do not test feature-by-feature during code changes. Install the single final APK after the complete repair build succeeds, then run this checklist.
+
+A. First launch and guest access
+[ ] App opens without crashing.
+[ ] Correct Holy Bible KJV icon appears in the launcher and splash screen.
+[ ] Approved welcome screen appears with Jesus artwork, title, tagline, Sign Up, Log In and Open Bible.
+[ ] Guest access opens Genesis 1 without forcing registration.
+[ ] Bottom navigation opens Home, Bible, Stories, Prayer and More correctly.
+
+B. Email and Google accounts
+[ ] Sign up with a new email account.
+[ ] Sign out and sign in with that email.
+[ ] Close and reopen the app; the signed-in session is restored.
+[ ] Google button opens the official Google account chooser.
+[ ] Complete Google sign-in and verify the correct name and email appear.
+[ ] Close and reopen the app; the Google session is restored.
+[ ] Profile display name can be changed without changing the Google account name/email.
+[ ] Sign out only after choosing the explicit Sign out action.
+
+C. Bible reader and offline library
+[ ] Wait for the complete 66-book KJV library to show Offline ready.
+[ ] Open Genesis, Psalms, John and Revelation.
+[ ] Search the whole Bible for “For God so loved the world”.
+[ ] John 3:16 appears and opens the correct chapter.
+[ ] Change text size and bookmark a verse.
+[ ] Close the app, enable airplane mode, reopen it and read John 3:16.
+[ ] Verify the Bible remains readable with mobile data and Wi-Fi off.
+
+D. Stories and reading tools
+[ ] Open several Bible stories.
+[ ] Use Read KJV passage and confirm it opens the correct Bible chapter.
+[ ] Test available text-to-speech controls.
+[ ] Confirm navigation back to the story and Bible reader works.
+
+E. Prayer journal and notifications
+[ ] Open a guided prayer and verify the complete written prayer is readable.
+[ ] Tap Amen and verify the completion screen appears.
+[ ] Create a personal prayer point.
+[ ] Attach a KJV Scripture and save the prayer point.
+[ ] Edit the prayer point and verify the change is saved.
+[ ] Set a personal prayer reminder time.
+[ ] Enable the daily morning, afternoon and night reminders.
+[ ] Tap Send a test notification and allow Android notification permission.
+[ ] Verify the test notification appears.
+[ ] Tap it and verify the matching written prayer opens in Holy Bible KJV.
+[ ] Close and reopen the app; verify local reminder schedules are restored.
+[ ] If Android requests Alarms & reminders access, allow it and repeat the test.
+
+F. AI Bible Companion
+[ ] Open the AI/Voice Companion.
+[ ] Ask “What does Psalm 23 teach us?” by typing.
+[ ] Verify the answer is relevant, substantial and uses correct KJV references.
+[ ] Ask a second question using voice input if the device supports speech recognition.
+[ ] Verify the app shows a helpful error rather than freezing if the network is unavailable.
+[ ] Confirm there is no App Check 403 error.
+
+G. Notes, language and preferences
+[ ] Create a note using typed text.
+[ ] Use voice dictation if supported; verify text is not duplicated.
+[ ] Edit, save, reload and delete the note.
+[ ] Change country and interface language.
+[ ] Close and reopen settings; verify the preferences persist.
+[ ] Confirm KJV Scripture text remains English.
+
+H. Visual and stability checks
+[ ] Check every visible button, tab, modal close button and back action.
+[ ] Check prayer and welcome images load correctly.
+[ ] Check the app icon is not the default Android/Capacitor icon.
+[ ] Rotate the device if supported and verify the screen remains usable.
+[ ] Background the app, return to it and confirm it has not reset unexpectedly.
+[ ] Check Android app permissions and notification settings.
+
+I. Known not-yet-active features
+[ ] Record ads and premium/ad-free subscription screens as placeholders if they still say Coming soon. Do not treat them as active until ad-network and Google Play Billing accounts are configured.
+
+Record every failure with a screenshot and the exact action that caused it. Do not start another code change until the complete test pass has been recorded.
