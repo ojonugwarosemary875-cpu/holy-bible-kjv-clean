@@ -31,3 +31,4 @@ Use this single commit message:
 Repair Android sign-in, AI App Check, prayer notifications and offline Bible
 
 After all files are committed, wait for the GitHub Actions build to finish. Do not install an APK until the build is green. Then use FULL_APP_TEST_CHECKLIST.txt for one complete phone test.
+Workflow maintenance update: android.yml now uses Node.js 24-compatible action releases (checkout v6, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7). Keep the project Node.js build version at 22; this is separate from the JavaScript runtime used internally by GitHub Actions.
