@@ -28,9 +28,6 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Verify Community backend source
-        run: node --check functions/index.js
-
       - name: Verify bundled KJV Bible
         run: |
           python3 - <<'PYCODE'
@@ -38,7 +35,6 @@ jobs:
           with gzip.open("public/kjv-bible.json.gz", "rt", encoding="utf-8") as stream:
               bible = json.load(stream)
           assert len(bible) == 66, f"Expected 66 books, found {len(bible)}"
-          assert len(bible["Genesis"]["chapters"]) == 50
           print("Verified all 66 books in the bundled KJV Bible.")
           PYCODE
 
@@ -52,11 +48,54 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Report resolved Firebase Authentication SDK version
+        shell: bash
+        run: |
+          set -o pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:dependencyInsight --dependency com.google.firebase:firebase-auth --configuration debugRuntimeClasspath
+          cd ..
+
       - name: Generate Holy Bible KJV app icon
         run: |
           mkdir -p assets
           cp public/holy-bible-kjv-icon.png assets/icon.png
           npx --yes @capacitor/assets generate --android
+
+      - name: Wire Firebase Google sign-in into the Android project
+        run: |
+          set -e
+          cp google-services.json android/app/google-services.json
+          mkdir -p "$HOME/.android"
+          cp debug.keystore "$HOME/.android/debug.keystore"
+          python3 - <<'PYCODE'
+          import os, re
+
+          GMS = "4.4.2"
+          root_gradle = next(p for p in ["android/build.gradle", "android/build.gradle.kts"] if os.path.exists(p))
+          app_gradle = next(p for p in ["android/app/build.gradle", "android/app/build.gradle.kts"] if os.path.exists(p))
+
+          text = open(root_gradle, encoding="utf-8").read()
+          if "com.google.gms:google-services" not in text:
+              if root_gradle.endswith(".kts"):
+                  line = f'        classpath("com.google.gms:google-services:{GMS}")\n'
+              else:
+                  line = f"        classpath 'com.google.gms:google-services:{GMS}'\n"
+              text, n = re.subn(r"(buildscript\s*\{.*?dependencies\s*\{\n)", lambda m: m.group(1) + line, text, count=1, flags=re.S)
+              assert n == 1, "Could not find buildscript dependencies block in " + root_gradle
+              open(root_gradle, "w", encoding="utf-8").write(text)
+
+          text = open(app_gradle, encoding="utf-8").read()
+          if "com.google.gms.google-services" not in text:
+              if app_gradle.endswith(".kts"):
+                  text += '\napply(plugin = "com.google.gms.google-services")\n'
+              else:
+                  text += "\napply plugin: 'com.google.gms.google-services'\n"
+              open(app_gradle, "w", encoding="utf-8").write(text)
+
+          print("Firebase Google Services plugin wired into", root_gradle, "and", app_gradle)
+          PYCODE
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4

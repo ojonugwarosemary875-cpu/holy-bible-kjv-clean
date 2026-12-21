@@ -4,7 +4,7 @@ import {
   serverTimestamp, setDoc, updateDoc, where
 } from 'firebase/firestore';
 import { firebaseAuth, firestore } from './firebaseServices';
-import { MessageCircle, ShieldCheck, Flag, Send, Users, Trash2 } from 'lucide-react';
+import { MessageCircle, ShieldCheck, Flag, Send, Users, Trash2, Heart } from 'lucide-react';
 
 type Post = { id: string; authorId: string; authorName: string; body: string; createdAt?: { toDate?: () => Date }; status: string; likeCount?: number };
 type Report = { id: string; postId: string; reporterId: string; reason: string; createdAt?: { toDate?: () => Date } };
