@@ -1,34 +1,26 @@
-HOLY BIBLE KJV — COMPLETE REPAIR FILES
+HOLY BIBLE KJV — SPARK OWNER-ONLY COMMUNITY UPDATE
 
-Upload every replacement file in this pack before committing or starting the APK build.
+This is the complete source project archive. Extract it first. Do NOT upload the ZIP itself into GitHub.
 
-1. src/App.tsx
-2. src/firebaseServices.ts
-3. src/main.tsx
-4. src/vite-env.d.ts (new Vite TypeScript environment declarations)
-5. package.json
-6. .github/workflows/android.yml
-7. FIREBASE_SETUP.md (new file in the repository root)
-8. android-signing/debug.keystore (new file if that folder/key is not already in the repository; this is the matching testing key)
+REPLACE these 9 existing files at the matching paths in your repository:
+1. .github/workflows/android.yml
+2. .gitignore
+3. FIREBASE_SETUP.md
+4. firebase.json
+5. firestore.rules
+6. src/App.tsx
+7. src/firebaseServices.ts
+8. src/index.css
+9. tests.json
 
-Before committing, confirm these existing repository files are still present; they are required but are NOT replacements in this pack:
-- index.html
-- capacitor.config.ts
-- tsconfig.json
-- vite.config.ts
-- src/index.css
-- src/i18n.tsx
-- public/kjv-bible.json.gz
-- public/holy-bible-kjv-icon.png
-- google-services.json
-- firestore.rules
+ADD these 3 new files at these paths:
+1. src/Community.tsx
+2. firestore.indexes.json
+3. COMMUNITY_ADMIN_TEST_REPORT.txt
 
-The GitHub workflow checks the required app files and will stop with a clear error if one is missing. Do not delete or move these existing files.
+Keep every other existing repository file. Do not delete the Bible data, images, package.json, index.html, capacitor.config.ts, src/main.tsx, src/i18n.tsx, google-services.json, or other existing project files.
 
-The archive keeps the folder paths. Extract it first, then replace each matching file in GitHub. Do not upload the whole ZIP as a source file. Keep all other existing project files unchanged.
+COMMIT MESSAGE (use exactly):
+Add Community and secure sole-owner Admin Dashboard; update Firebase rules and Android workflow
 
-Use this single commit message:
-Repair Android sign-in, AI App Check, prayer notifications and offline Bible
-
-After all files are committed, wait for the GitHub Actions build to finish. Do not install an APK until the build is green. Then use FULL_APP_TEST_CHECKLIST.txt for one complete phone test.
-Workflow maintenance update: android.yml now uses Node.js 24-compatible action releases (checkout v6, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7). Keep the project Node.js build version at 22; this is separate from the JavaScript runtime used internally by GitHub Actions.
+After committing, wait for GitHub Actions. The archive is source code, not a debug APK. Install an APK only after the Android workflow completes successfully. The archive has passed ZIP integrity checks, but a complete Android build and live Firebase test have not yet been completed.

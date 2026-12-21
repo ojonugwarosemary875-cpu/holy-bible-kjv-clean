@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gunzipSync, strFromU8 } from 'fflate';
-import { finishGoogleRedirect, startGoogleSignIn, signUpWithEmail, signInWithEmail, signOutFirebase, watchAuthState, loadPrayerReminder, storePrayerReminder, schedulePrayerReminders, checkLocalNotificationPermission, sendTestPrayerNotification, askBibleCompanion, type PrayerReminderData } from './firebaseServices';
+import { finishGoogleRedirect, startGoogleSignIn, signUpWithEmail, signInWithEmail, signOutFirebase, watchAuthState, loadPrayerReminder, storePrayerReminder, schedulePrayerReminders, checkLocalNotificationPermission, askBibleCompanion, type PrayerReminderData } from './firebaseServices';
 import {
-  Home, BookOpen, Search, X, ChevronRight, ChevronLeft, Bookmark,
+  Home, BookOpen, Search, X, ChevronRight, ChevronLeft, Bookmark, Users,
   Volume2, Settings, Heart, Moon, Sun, Cross, Headphones, BookMarked,
   Sparkles, Play, CheckCircle2, Clock, Share2, UserCircle, Mail, LogOut
 } from 'lucide-react';
 import { Music2 } from 'lucide-react';
-import { LocalNotifications } from '@capacitor/local-notifications';
 import { UiLanguage } from './i18n';
+import Community from './Community';
 
-type Tab = 'Home' | 'Bible' | 'Stories' | 'Prayer' | 'More';
+type Tab = 'Home' | 'Bible' | 'Stories' | 'Prayer' | 'Community' | 'More';
 type Verse = { verse: string; text: string };
 type Chapter = { chapter: string; verses: Verse[] };
 type BookData = { book: string; chapters: Chapter[] };
@@ -78,26 +78,15 @@ async function getBundledBible(): Promise<Record<string, BookData>> {
   return bundledBiblePromise;
 }
 
+const bookFile = (name: string) => name.replace(/\s+/g, '') + '.json';
 const OFFLINE_DB_NAME = 'holy-bible-kjv-offline';
-const OFFLINE_DB_VERSION = 2;
+const OFFLINE_DB_VERSION = 1;
 const OFFLINE_STORE = 'books';
-const OFFLINE_LIBRARY_STORE = 'library';
-
-type OfflineBibleRecord = { id: 'complete'; books: Record<string, BookData> };
-
-let completeBibleCache: Record<string, BookData> | null = null;
-
-function isValidBibleLibrary(value: unknown): value is Record<string, BookData> {
-  if (!value || typeof value !== 'object') return false;
-  const library = value as Record<string, BookData>;
-  return Object.keys(library).length === 66 &&
-    books.every(name => isValidBookData(name, library[name]));
-}
 
 function openOfflineDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {
-      reject(new Error('Offline storage is not available on this device.'));
+      reject(new Error('Offline storage is not available in this browser.'));
       return;
     }
     const request = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
@@ -106,111 +95,81 @@ function openOfflineDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(OFFLINE_STORE)) {
         db.createObjectStore(OFFLINE_STORE, { keyPath: 'book' });
       }
-      if (!db.objectStoreNames.contains(OFFLINE_LIBRARY_STORE)) {
-        db.createObjectStore(OFFLINE_LIBRARY_STORE, { keyPath: 'id' });
-      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('Could not open offline storage.'));
   });
 }
 
-async function readOfflineBible(): Promise<Record<string, BookData> | null> {
+async function readOfflineBook(name: string): Promise<BookData | null> {
   const db = await openOfflineDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(OFFLINE_LIBRARY_STORE, 'readonly')
-      .objectStore(OFFLINE_LIBRARY_STORE).get('complete');
-    request.onsuccess = () => {
-      db.close();
-      const record = request.result as OfflineBibleRecord | undefined;
-      resolve(record && isValidBibleLibrary(record.books) ? record.books : null);
-    };
-    request.onerror = () => {
-      db.close();
-      reject(request.error || new Error('Could not read the saved Bible library.'));
-    };
+    const request = db.transaction(OFFLINE_STORE, 'readonly').objectStore(OFFLINE_STORE).get(name);
+    request.onsuccess = () => { db.close(); resolve((request.result as BookData | undefined) || null); };
+    request.onerror = () => { db.close(); reject(request.error); };
   });
 }
 
-async function saveOfflineBible(library: Record<string, BookData>): Promise<void> {
-  if (!isValidBibleLibrary(library)) {
-    throw new Error('The complete KJV library did not pass validation.');
-  }
+async function saveOfflineBook(data: BookData): Promise<void> {
   const db = await openOfflineDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(OFFLINE_LIBRARY_STORE, 'readwrite');
-    transaction.objectStore(OFFLINE_LIBRARY_STORE).put({
-      id: 'complete',
-      books: library
-    } satisfies OfflineBibleRecord);
-    transaction.oncomplete = () => {
-      db.close();
-      resolve();
-    };
-    transaction.onerror = () => {
-      db.close();
-      reject(transaction.error || new Error('Could not save the complete Bible offline.'));
-    };
-    transaction.onabort = () => {
-      db.close();
-      reject(transaction.error || new Error('Saving the offline Bible was interrupted.'));
-    };
+    const transaction = db.transaction(OFFLINE_STORE, 'readwrite');
+    transaction.objectStore(OFFLINE_STORE).put(data);
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error || new Error('Could not save this book offline.')); };
+    transaction.onabort = () => { db.close(); reject(transaction.error || new Error('Offline saving was interrupted.')); };
   });
 }
 
 async function getOfflineBookNames(): Promise<string[]> {
-  try {
-    const saved = await readOfflineBible();
-    if (saved) {
-      completeBibleCache = saved;
-      for (const name of books) bookCache.set(name, saved[name]);
-      return books.slice();
-    }
-  } catch {
-    // The packaged Bible can still be opened and saved again below.
-  }
-  return [];
+  const db = await openOfflineDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(OFFLINE_STORE, 'readonly').objectStore(OFFLINE_STORE).getAll();
+    request.onsuccess = () => {
+      db.close();
+      const records = request.result as BookData[];
+      resolve(books.filter(name => records.some(record => isValidBookData(name, record))));
+    };
+    request.onerror = () => { db.close(); reject(request.error); };
+  });
 }
 
 async function loadBook(name: string): Promise<BookData> {
   const cached = bookCache.get(name);
   if (cached && isValidBookData(name, cached)) return cached;
-
-  if (completeBibleCache && isValidBookData(name, completeBibleCache[name])) {
-    bookCache.set(name, completeBibleCache[name]);
-    return completeBibleCache[name];
-  }
-
+  bookCache.delete(name);
   try {
-    const saved = await readOfflineBible();
-    if (saved && isValidBibleLibrary(saved)) {
-      completeBibleCache = saved;
-      for (const bookName of books) bookCache.set(bookName, saved[bookName]);
-      return saved[name];
+    const offlineBook = await readOfflineBook(name);
+    if (isValidBookData(name, offlineBook)) {
+      bookCache.set(name, offlineBook);
+      return offlineBook;
     }
   } catch {
-    // Try the copy packaged inside the app.
+    // Continue to the bundled library when local storage is unavailable.
   }
-
   try {
     const bundled = await getBundledBible();
-    if (!isValidBibleLibrary(bundled)) {
-      throw new Error('The bundled KJV library is incomplete.');
+    const bundledBook = bundled[name];
+    if (isValidBookData(name, bundledBook)) {
+      bookCache.set(name, bundledBook);
+      try { await saveOfflineBook(bundledBook); } catch { /* The bundled resource remains available through the app cache. */ }
+      return bundledBook;
     }
-    completeBibleCache = bundled;
-    for (const bookName of books) bookCache.set(bookName, bundled[bookName]);
-    try {
-      await saveOfflineBible(bundled);
-    } catch {
-      // The packaged copy remains readable for this session.
-    }
-    return bundled[name];
-  } catch (error) {
-    const detail = error instanceof Error ? ' Details: ' + error.message : '';
-    throw new Error(
-      'The complete KJV library could not be opened. Please reinstall or update the app while connected, then try again.' + detail
-    );
+  } catch {
+    // Fall back to the existing online source when the bundled resource is unavailable.
   }
+  if (!navigator.onLine) {
+    throw new Error(name + ' is not available offline yet. Reconnect once to prepare the complete Bible library.');
+  }
+  const response = await fetch(
+    'https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/' + encodeURIComponent(bookFile(name))
+  );
+  if (!response.ok) throw new Error('The KJV text could not be loaded. Please check your internet connection and try again.');
+  const data = await response.json() as BookData;
+  if (!data.chapters || !Array.isArray(data.chapters)) throw new Error('The Bible text source returned an unexpected format.');
+  bookCache.set(name, data);
+  try { await saveOfflineBook(data); } catch { /* Reading still works when storage is unavailable. */ }
+  return data;
 }
 
 const stories = [
@@ -346,28 +305,26 @@ function App() {
   }, []);
 
   const downloadCompleteBible = async () => {
-    if (downloadingBible) return;
     setDownloadingBible(true);
-    setDownloadProgress(5);
-    setOfflineBookCount(0);
-    setOfflineMessage('Opening the complete KJV Bible included with the app…');
+    setDownloadProgress(0);
+    setOfflineMessage('Preparing all 66 books from the Bible library included with the app…');
     try {
       const bundled = await getBundledBible();
-      if (!isValidBibleLibrary(bundled)) {
-        throw new Error('The bundled KJV library is incomplete or damaged.');
+      for (let index = 0; index < books.length; index += 1) {
+        const name = books[index];
+        const data = bundled[name];
+        await saveOfflineBook(data);
+        bookCache.set(name, data);
+        const completed = index + 1;
+        setOfflineBookCount(completed);
+        setDownloadProgress(Math.round((completed / books.length) * 100));
       }
-      setDownloadProgress(55);
-      setOfflineMessage('Saving the complete 66-book Bible to this device…');
-      await saveOfflineBible(bundled);
-      completeBibleCache = bundled;
-      for (const name of books) bookCache.set(name, bundled[name]);
-      setOfflineBookCount(66);
+      setOfflineBookCount(books.length);
       setDownloadProgress(100);
       setOfflineMessage('Your complete 66-book KJV Bible is saved on this device and ready for offline reading.');
     } catch (err) {
-      setDownloadProgress(0);
-      setOfflineBookCount(0);
-      setOfflineMessage(err instanceof Error ? err.message : 'The offline Bible library could not be prepared. Please try again.');
+      setOfflineMessage(err instanceof Error ? err.message : 'The offline Bible library could not be prepared. Please try again while connected.');
+      try { setOfflineBookCount((await getOfflineBookNames()).length); } catch { /* Keep the last known count. */ }
     } finally {
       setDownloadingBible(false);
     }
@@ -385,58 +342,6 @@ function App() {
       if (active) void downloadCompleteBible();
     });
     return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const restoreLocalReminders = async () => {
-      try {
-        const rawSchedule = localStorage.getItem('kjv-prayer-schedule');
-        if (!rawSchedule) return;
-        const schedule = JSON.parse(rawSchedule) as PrayerReminderData['schedule'];
-        const personalPrayerReminder = JSON.parse(localStorage.getItem('kjv-personal-prayer-reminder') || 'null') as PrayerReminderData['personalPrayerReminder'] | null;
-        const permission = await checkLocalNotificationPermission();
-        if (!active || permission.permission !== 'granted') return;
-        await schedulePrayerReminders({
-          schedule,
-          personalPrayerReminder: personalPrayerReminder || { enabled: false, time: '20:00' },
-          prayerRequest: localStorage.getItem('kjv-prayer-request') || '',
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-        });
-      } catch {
-        // Saved settings remain available; the user can retry from Prayer settings.
-      }
-    };
-    void restoreLocalReminders();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    let listener: { remove: () => Promise<void> } | null = null;
-    LocalNotifications.addListener('localNotificationActionPerformed', action => {
-      const extra = action.notification.extra as { openPrayer?: boolean; prayerIndex?: number } | undefined;
-      if (!extra?.openPrayer) return;
-      const requestedPrayer = Number(extra.prayerIndex ?? 0);
-      const safePrayer = Number.isInteger(requestedPrayer) && requestedPrayer >= 0 && requestedPrayer < prayerOptions.length ? requestedPrayer : 0;
-      setSelectedPrayer(safePrayer);
-      setPrayerCompleted(false);
-      setPrayer(true);
-      setTab('Prayer');
-      setShowSplash(false);
-      setShowNotificationSetup(false);
-      setShowOpeningPrayerPrompt(false);
-      try { localStorage.setItem('kjv-prayer-reminders-onboarded', 'dismissed'); } catch { /* The selected prayer still opens. */ }
-    }).then(handle => {
-      if (active) listener = handle;
-      else void handle.remove();
-    }).catch(() => {
-      // Native notification actions are unavailable in browser preview.
-    });
-    return () => {
-      active = false;
-      if (listener) void listener.remove();
-    };
   }, []);
 
   useEffect(() => {
@@ -464,27 +369,18 @@ function App() {
               setPrayerSchedule(saved.schedule as typeof prayerSchedule);
               const scheduleData = saved.schedule as PrayerReminderData['schedule'];
               if (Object.values(scheduleData).some(period => period.enabled)) setReminderEnabled(true);
-              const personalData = saved.personalPrayerReminder as PrayerReminderData['personalPrayerReminder'] | undefined;
-              try {
-                localStorage.setItem('kjv-prayer-schedule', JSON.stringify(scheduleData));
-                localStorage.setItem('kjv-personal-prayer-reminder', JSON.stringify(personalData || { enabled: false, time: '20:00' }));
-                if (typeof saved.prayerRequest === 'string') localStorage.setItem('kjv-prayer-request', saved.prayerRequest);
-                localStorage.setItem('kjv-prayer-reminders-onboarded', 'yes');
-              } catch { /* Saved cloud state stays in memory. */ }
+              try { localStorage.setItem('kjv-prayer-schedule', JSON.stringify(scheduleData)); localStorage.setItem('kjv-prayer-reminders-onboarded', 'yes'); } catch { /* Saved cloud state stays in memory. */ }
+            }
+            if (saved.personalPrayerReminder) setPersonalPrayerReminder(saved.personalPrayerReminder as typeof personalPrayerReminder);
+            if (typeof saved.prayerRequest === 'string') setPrayerRequest(saved.prayerRequest);
+            if (saved.schedule && saved.personalPrayerReminder) {
               checkLocalNotificationPermission().then(permission => {
                 if (permission.permission === 'granted') {
-                  const syncData: PrayerReminderData = {
-                    schedule: scheduleData,
-                    personalPrayerReminder: personalData || { enabled: false, time: '20:00' },
-                    prayerRequest: typeof saved.prayerRequest === 'string' ? saved.prayerRequest : '',
-                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-                  };
+                  const syncData = { schedule: saved.schedule as PrayerReminderData['schedule'], personalPrayerReminder: saved.personalPrayerReminder as PrayerReminderData['personalPrayerReminder'], prayerRequest: typeof saved.prayerRequest === 'string' ? saved.prayerRequest : '', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' };
                   void schedulePrayerReminders(syncData).catch(() => undefined);
                 }
               }).catch(() => undefined);
             }
-            if (saved.personalPrayerReminder) setPersonalPrayerReminder(saved.personalPrayerReminder as typeof personalPrayerReminder);
-            if (typeof saved.prayerRequest === 'string') setPrayerRequest(saved.prayerRequest);
           }
         } catch { setReminderStatus('Signed in. Your prayer settings could not be synced from Firebase yet.'); }
         if (user.name) {
@@ -602,7 +498,7 @@ function App() {
       let cloudSyncFailed = false;
       if (account) { try { await storePrayerReminder(account.userId, data); } catch { cloudSyncFailed = true; } }
       setPrayerSchedule(defaultSchedule); setReminderEnabled(true); setShowNotificationSetup(false); setReminderGuidance(null);
-      try { localStorage.setItem('kjv-prayer-schedule', JSON.stringify(defaultSchedule)); localStorage.setItem('kjv-personal-prayer-reminder', JSON.stringify(data.personalPrayerReminder)); localStorage.setItem('kjv-prayer-request', data.prayerRequest); localStorage.setItem('kjv-prayer-reminders-onboarded', 'yes'); } catch { /* App state is updated. */ }
+      try { localStorage.setItem('kjv-prayer-schedule', JSON.stringify(defaultSchedule)); localStorage.setItem('kjv-prayer-reminders-onboarded', 'yes'); } catch { /* App state is updated. */ }
       setReminderStatus(cloudSyncFailed ? 'Daily reminders are set on this phone. Cloud sync is unavailable until Firestore is configured.' : 'Daily prayer reminders are scheduled on this phone for 7:00 AM, 1:00 PM and 9:00 PM.');
     } catch (err) {
       setReminderStatus(err instanceof Error ? err.message : 'Prayer reminders could not be enabled. Please try again.');
@@ -616,7 +512,7 @@ function App() {
     await schedulePrayerReminders(data);
     let cloudSyncFailed = false;
     if (account) { try { await storePrayerReminder(account.userId, data); } catch { cloudSyncFailed = true; } }
-    try { localStorage.setItem('kjv-prayer-schedule', JSON.stringify(prayerSchedule)); localStorage.setItem('kjv-personal-prayer-reminder', JSON.stringify(personalPrayerReminder)); localStorage.setItem('kjv-prayer-request', prayerRequest.trim()); } catch { /* Keep saved state in memory. */ }
+    try { localStorage.setItem('kjv-prayer-schedule', JSON.stringify(prayerSchedule)); } catch { /* Keep saved state in memory. */ }
     setReminderEnabled(true); setReminderGuidance(null);
     setReminderStatus(cloudSyncFailed ? 'Reminders are scheduled on this phone. Firebase cloud sync is not configured yet.' : 'Your prayer reminders have been scheduled on this phone.');
   };
@@ -969,7 +865,7 @@ function App() {
   const nav: { name: Tab; icon: typeof Home }[] = [
     { name:'Home', icon:Home }, { name:'Bible', icon:BookOpen },
     { name:'Stories', icon:BookMarked }, { name:'Prayer', icon:Heart },
-    { name:'More', icon:Settings }
+    { name:'Community', icon:Users }, { name:'More', icon:Settings }
   ];
 
   if (!authChecked) return (
@@ -1121,28 +1017,18 @@ function App() {
                 <p className="prayer-schedule-note">This is separate from your morning, afternoon and night written-prayer reminders.</p>
               </div>
               <div className="prayer-reminder-card prayer-schedule-card">
-                <div className="prayer-reminder-copy"><span className="prayer-reminder-icon"><Clock size={17} /></span><div><b>Daily prayer reminders</b><small>Once enabled, gentle reminders arrive automatically in the morning, afternoon and at night.</small></div></div>
-                {reminderEnabled && <p className="prayer-reminder-status" role="status">Automatic prayer reminders are active on this phone.</p>}
-                <button className="prayer-save" disabled={reminderBusy} onClick={async () => {
-                  setReminderBusy(true);
-                  try {
-                    await sendTestPrayerNotification();
-                    setReminderStatus('A test prayer notification is scheduled to arrive shortly. Tap it to open a prayer.');
-                  } catch (err) {
-                    setReminderStatus(err instanceof Error ? err.message : 'The test notification could not be scheduled.');
-                  } finally {
-                    setReminderBusy(false);
-                  }
-                }}>Send a test notification</button>
-                {reminderStatus && <p className="prayer-reminder-status" role="status">{reminderStatus}</p>}
+                <div className="prayer-reminder-copy"><span className="prayer-reminder-icon"><Clock size={17} /></span><div><b>Daily prayer reminders</b><small>Once enabled, fresh prayers arrive automatically in the morning, afternoon and at night. The app chooses the times and prayer for you.</small></div></div>
+                {reminderEnabled && <p className="prayer-reminder-status" role="status">Automatic prayer reminders are active on your account.</p>}
               </div>
               <button className="prayer-save prayer-journal-save" onClick={savePrayerJournal}><Heart size={16} /> {prayerRequestSaved ? 'Update my saved prayer' : 'Save my prayer point'}</button>
               {prayerRequestSaved && <div className="prayer-saved-note prayer-journal-confirm"><CheckCircle2 size={15} /> Your personal prayer point is saved on this device.</div>}
-              <p className="prayer-local-note">Your prayer and attached Scripture are saved on this device. Prayer reminders are scheduled locally on this phone; signing in is optional and lets you sync your settings.</p>
+              <p className="prayer-local-note">Your prayer and attached Scripture are saved on this device. Daily notifications require sign-in and notification permission. Your phone controls the notification sound.</p>
             </div>
           </div>
           <div className="prayer-ad-slot"><span>ADVERTISEMENT</span><p>Ad space</p></div>
         </section>}
+
+        {tab === 'Community' && <Community account={account} />}
 
         {tab === 'More' && <section className="more-page">
           <div className="more-heading"><span className="eyebrow">YOUR BIBLE COMPANION</span><h1>More tools</h1><p>Helpful ways to read, reflect and keep Scripture close.</p></div>
@@ -1250,10 +1136,10 @@ function App() {
           onClick={e => e.stopPropagation()}
           style={{
             backgroundImage: `linear-gradient(rgba(25, 17, 12, .78), rgba(25, 17, 12, .88)), url(${[
-              './images/prayer-cross-bible.jpg',
-              './images/prayer-cross-sunset.jpg',
-              './images/prayer-lake.jpg',
-              './images/prayer-hands-bible.jpg'
+              '/images/prayer-cross-bible.jpg',
+              '/images/prayer-cross-sunset.jpg',
+              '/images/prayer-lake.jpg',
+              '/images/prayer-hands-bible.jpg'
             ][selectedPrayer % 4]})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center'

@@ -4,3 +4,5 @@ android/.gradle/
 android/local.properties
 android/app/build/
 *.log
+functions/.env*
+functions/node_modules/

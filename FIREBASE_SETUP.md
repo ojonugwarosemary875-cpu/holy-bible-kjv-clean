@@ -39,3 +39,19 @@ Firebase began automatically enforcing App Check for Firebase AI Logic on 2 Nove
 The included debug keystore is for testing only. Do not use it as the Play Store release signing key.
 
 Advertising and premium/ad-free subscriptions are still placeholders, not active ad-serving or Google Play Billing integrations. Those require the owner's ad-network and Play Console setup before they can be tested or enabled.
+
+## 6. Community and sole-owner administrator (Spark plan)
+
+The Community uses Cloud Firestore for member profiles, posts, comments, likes and reports. Publish the repository's Firestore rules and composite indexes before testing:
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+**Sole administrator:** the only administrator is the verified Google/Firebase account whose email is configured in `firestore.rules` as `OWNER_ADMIN_EMAIL`. This project is currently configured for the owner's verified account. The Admin Dashboard appears automatically when that account signs in. No Cloud Functions, custom-claim bootstrap, additional-admin controls or Blaze billing are used.
+
+Keep the owner account protected with a strong password and two-step verification. Do not share it. Other signed-in members can participate in the Community but cannot access reports or moderation actions. Firestore Security Rules enforce the owner-only check; hiding admin controls in the app is not the security boundary.
+
+If the owner changes their sign-in email in the future, update the `OWNER_ADMIN_EMAIL` value in `firestore.rules` and redeploy the rules. Do not add another email unless the owner deliberately changes the sole-admin policy.
+
+The Spark plan has usage limits. If the app grows beyond those free quotas, Firebase may require a billing-plan change for additional capacity; that is separate from the sole-admin setup.

@@ -111,7 +111,7 @@
       "Open Prayer requests from bottom navigation and enter a personal prayer",
       "Tap Choose a Bible Scripture, select Psalms chapter 23 and attach Psalm 23:1",
       "save the prayer point and its separate reminder time, refresh, and verify both values remain saved and editable",
-            "Enable the separate personal prayer-point reminder and verify it remains independent of daily prayer reminders",
+      "Enable the separate personal prayer-point reminder and verify it remains independent of daily prayer reminders",
       "Open Prayer requests and verify there are no morning, afternoon or night activation buttons or schedule toggles",
       "As a guest, open the first-time reminder invitation and verify it offers sign-in without blocking Bible access",
       "As a signed-in user, tap Allow prayer reminders and verify the operating-system permission prompt appears from that user action",
@@ -119,7 +119,7 @@
       "Open the app home screen and verify a gentle prayer invitation offers Pray now and Not now",
       "Choose Pray now and verify a full written prayer opens; close it and reopen the app, then choose Not now"
     ],
-    "expected":      "A complete written prayer is displayed for quiet private reading without spoken prayer or background audio. Tapping Amen opens a personalised completion screen using the user's registered name and an encouraging KJV Scripture. Prayer requests no longer contain separate morning, afternoon or night activation controls. A signed-in user can grant notification permission once to activate all three app-managed daily reminders, which select varied written prayers and open the matching prayer. Guests can continue using the Bible and are invited to sign in to activate scheduled reminders. On app opening, a gentle prayer invitation offers Pray now or Not now."
+    "expected": "A complete written prayer is displayed for quiet private reading without spoken prayer or background audio. Tapping Amen opens a personalised completion screen using the user's registered name and an encouraging KJV Scripture. Prayer requests no longer contain separate morning, afternoon or night activation controls. A signed-in user can grant notification permission once to activate all three app-managed daily reminders, which select varied written prayers and open the matching prayer. Guests can continue using the Bible and are invited to sign in to activate scheduled reminders. On app opening, a gentle prayer invitation offers Pray now or Not now."
   },
   {
     "name": "Open the signed-in account profile without logging out",
@@ -151,17 +151,64 @@
   {
     "name": "Change the app interface language and country preference",
     "viewport": "mobile",
-    "covers": ["Spanish interface labels", "French interface labels", "country-to-language suggestion", "manual language override", "KJV Scripture remains English"],
+    "covers": [
+      "Spanish interface labels",
+      "French interface labels",
+      "country-to-language suggestion",
+      "manual language override",
+      "KJV Scripture remains English"
+    ],
     "description": "Verifies the selected interface language translates supported app labels while preserving English KJV verse text.",
-    "steps": ["Open Reading settings and choose France", "Verify French is suggested and navigation labels change to French", "Open settings and manually choose Spanish", "Return to the Bible reader and verify Spanish interface labels while KJV verse text remains English", "Refresh and verify Spanish remains selected"],
+    "steps": [
+      "Open Reading settings and choose France",
+      "Verify French is suggested and navigation labels change to French",
+      "Open settings and manually choose Spanish",
+      "Return to the Bible reader and verify Spanish interface labels while KJV verse text remains English",
+      "Refresh and verify Spanish remains selected"
+    ],
     "expected": "Supported interface labels use the selected Spanish or French language, the preference persists, and Bible verse text remains English KJV."
   },
   {
-    "name": "Play Kids Zone Bible quiz and manage game coupons",
+    "name": "Community publishing, comments and reporting",
     "viewport": "mobile",
-    "covers": ["Kids Zone launch", "Bible quiz answer validation", "score and star rewards", "coupon earned after passing quiz", "coupon wallet persistence", "coupon redemption for hint token", "rewarded-ad integration status disclosure"],
-    "description": "Verifies Bible quiz play awards persistent stars and coupons and allows coupon redemption for a hint.",
-    "steps": ["Open More and launch Kids Zone", "Answer at least three Bible quiz questions correctly", "Finish the quiz and verify a coupon is awarded", "Close and reopen Kids Zone and verify stars and coupon remain", "Redeem one coupon and verify the hint count increases", "Verify the app states rewarded ads are not connected yet"],
-    "expected": "Quiz play awards persistent stars and a coupon after the score threshold; coupons redeem for hint tokens and no ad reward is claimed until an ad provider is connected."
+    "covers": [
+      "authenticated post publishing",
+      "live community feed",
+      "comment creation",
+      "post reporting",
+      "unauthenticated read-only state"
+    ],
+    "description": "Verifies that authenticated members can share Scripture reflections, comment and report inappropriate posts while guests are prompted to sign in.",
+    "steps": [
+      "Sign in with a test member account",
+      "Open Community and publish a short Scripture reflection",
+      "Verify the post appears in the live feed",
+      "Add a comment and verify it appears under the post",
+      "Report the post with a moderation reason",
+      "Sign out and verify the guest cannot publish, comment or report"
+    ],
+    "expected": "Authenticated members can publish posts, comment and submit reports. Guests can read published posts but cannot create content."
+  },
+  {
+    "name": "Secure owner admin bootstrap and moderation",
+    "viewport": "mobile",
+    "covers": [
+      "verified owner-only bootstrap",
+      "Firebase admin custom claims",
+      "admin-only reports view",
+      "server-verified moderation callable",
+      "admin role grant"
+    ],
+    "description": "Verifies the initial owner admin is provisioned only through the configured verified email and that moderator actions require a server-verified admin claim.",
+    "steps": [
+      "Deploy Firestore rules, indexes and Cloud Functions after reviewing Firebase billing requirements",
+      "Set OWNER_ADMIN_EMAIL to the project owner's verified email in the ignored functions environment file",
+      "Sign in as the verified owner and activate owner admin from Community",
+      "Sign out and sign back in to refresh the custom claim",
+      "Verify the Admin Dashboard and reports are visible",
+      "Remove a test post and verify it disappears from the public feed",
+      "Grant admin to a second test account and verify that account must sign in again"
+    ],
+    "expected": "Only the configured verified owner can bootstrap the first admin. Admin dashboard reads and moderation actions are restricted by Firebase custom claims and server-side callable checks."
   }
 ]

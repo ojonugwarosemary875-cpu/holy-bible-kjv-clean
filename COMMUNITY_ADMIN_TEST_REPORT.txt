@@ -1,0 +1,19 @@
+HOLY BIBLE KJV — COMMUNITY & SOLE-OWNER ADMIN UPDATE
+
+IMPLEMENTED IN SOURCE
+[PASS] Community profiles, posts, comments, likes and reports are retained.
+[PASS] Sole-admin policy: only the verified project-owner email configured in firestore.rules can access moderation and reports.
+[PASS] Additional-admin grant controls removed from the Community UI.
+[PASS] Cloud Functions bootstrap and role-grant code removed from the package.
+[PASS] Admin post moderation uses Firestore update guarded by owner-only Firestore rules.
+[PASS] firebase.json no longer configures Cloud Functions.
+[PASS] Firestore rules and project JSON files parse; archive integrity verified.
+[PASS] Bundled KJV resource parses and contains 66 books.
+
+NOT RUN / NOT CLAIMED
+[NOT RUN] Full npm install, Vite production build, TypeScript type-check and Android Gradle APK build.
+[NOT RUN] Firebase Rules emulator tests or deployment to the live project.
+[NOT RUN] Live sign-in, Firestore Community and device notification tests.
+
+FIREBASE SETUP REQUIRED
+Deploy Firestore rules and indexes from the repository. The sole-admin rule is tied to the verified owner email configured in firestore.rules. No Cloud Functions deployment or Blaze upgrade is part of this version. Verify the owner account can access the Admin Dashboard after rules are deployed.

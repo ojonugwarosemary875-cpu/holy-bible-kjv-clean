@@ -1,11 +1,92 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'joshmk00011@gmail.com';
+    }
+
     match /users/{userId}/private/prayerReminder {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isOwner(userId);
     }
-    match /{document=**} {
-      allow read, write: if false;
+
+    match /communityPosts/{postId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['authorId','authorName','body','status','likeCount','createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 60
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 3
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.status == 'published'
+        && request.resource.data.likeCount == 0;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','moderatedAt','moderatedBy'])
+        && request.resource.data.status == 'removed'
+        && request.resource.data.moderatedBy == request.auth.uid
+        || (signedIn()
+          && resource.data.authorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body'])
+          && request.resource.data.body is string
+          && request.resource.data.body.size() >= 3
+          && request.resource.data.body.size() <= 2000);
+      allow delete: if isAdmin() || (signedIn() && resource.data.authorId == request.auth.uid);
+
+      match /likes/{userId} {
+        allow read: if get(/databases/$(database)/documents/communityPosts/$(postId)).data.status == 'published' || isAdmin();
+        allow create: if isOwner(userId) && get(/databases/$(database)/documents/communityPosts/$(postId)).data.status == 'published';
+        allow delete: if isOwner(userId) || isAdmin();
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if get(/databases/$(database)/documents/communityPosts/$(postId)).data.status == 'published' || isAdmin();
+        allow create: if signedIn()
+          && get(/databases/$(database)/documents/communityPosts/$(postId)).data.status == 'published'
+          && request.resource.data.keys().hasOnly(['authorId','authorName','body','createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 60
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 500;
+        allow update, delete: if isAdmin() || (signedIn() && resource.data.authorId == request.auth.uid);
+      }
     }
+
+    match /communityProfiles/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName','joinedAt','updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 60;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 60;
+      allow delete: if isOwner(userId);
+    }
+
+    match /communityReports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['postId','reporterId','reason','createdAt','status'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.status == 'open'
+        && exists(/databases/$(database)/documents/communityPosts/$(request.resource.data.postId));
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /system/{document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
   }
 }
