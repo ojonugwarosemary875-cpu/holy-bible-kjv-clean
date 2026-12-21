@@ -38,6 +38,15 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Report resolved Firebase Authentication SDK version
+        shell: bash
+        run: |
+          set -o pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:dependencyInsight --dependency com.google.firebase:firebase-auth --configuration debugRuntimeClasspath
+          cd ..
+
       - name: Generate Holy Bible KJV app icon
         run: |
           mkdir -p assets
